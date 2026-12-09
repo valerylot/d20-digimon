@@ -2,17 +2,31 @@
 
 import { getDigimon } from "@/lib/digimon";
 import { Digimon } from "@/types/digimon";
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { FormEvent, useEffect, useState } from "react";
+import DigimonCard from "./DigimonCard";
 
 const DigimonList = () => {
     const [digimonList, setDigimonList] = useState<Digimon[]>([]);
-    const [loading, setLoading] = useState(true)
+    const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState("");
+    const [query, setQuery] = useState("");
+
+    // console.log("rendering with", search, "in the input");
+
+    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        setQuery(search);
+    }
+
+    const matches = digimonList.filter((digimon) =>
+        digimon.name.toLowerCase().includes(query.toLowerCase().trim())
+    );
 
     useEffect(() => {
         const loadDigimon = async () => {
             const data = await getDigimon();
-            
+
             setDigimonList(data);
             setLoading(false);
         }
@@ -20,33 +34,50 @@ const DigimonList = () => {
         loadDigimon();
     }, []);
 
-    if(loading){
+    if (loading) {
         return <p className="text-zinc-500">Loading the list...</p>;
     }
 
-    if(digimonList.length === 0){
+    if (digimonList.length === 0) {
         return <p className="text-zinc-500">NO Digimon came back</p>;
     }
 
-  return (
-    <ul className="space-y-2">
-        {
-            digimonList.map((digimon) => (
-                <li key={digimon.name} className="flex items-center gap-3 rounded-sm border border-zinc-200 bg-white px-4 py-3">
-                    <Image
-                        src="/blobmon.png"
-                        alt="The best Digimon ever. The best Digimon EVER."
-                        width={96}
-                        height={96}
-                        className="h-10 w-10 rounded-sm"
-                    />
-                    <span className="font-medium text-zinc-900">{digimon.name}</span>
-                    <span className="ml-auto rounded-sm bg-zinc-100 px-2 py-1 text-sm text-zinc-600">{digimon.level}</span>
-                </li>
-            ))
-        }
-    </ul>
-  )
+    return (
+        <div>
+            <form onSubmit={handleSubmit} className="mb-6 flex gap-2">
+                <input
+                    type="text"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search by name"
+                    className="flex-1 rounded-sm border border-zinc-300 px-3 py-2"
+                />
+                <button
+                    type="submit"
+                    className="rounded-sm bg-zinc-900 px-4 py-2 text-white"
+                >
+                    Search
+                </button>
+            </form>
+
+            <p>{search === "Callenmon" ? "You FOUND the SECRET mon" : "Search for the secret mon"}</p>
+
+            {
+                matches.length === 0 ? (
+                    <p className="text-zinc-500" >Nothing matched {query}</p>
+                )
+                    :
+                    (
+                        <ul className="space-y-2">
+                            {
+                                matches.map((digimon) => (
+                                    <DigimonCard key={digimon.name} name={digimon.name} level={digimon.level} />
+                                ))
+                            }
+                        </ul>
+                    )}
+        </div>
+    )
 }
 
 export default DigimonList
